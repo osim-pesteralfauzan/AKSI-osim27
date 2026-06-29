@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web AKSI - OSIM Santri</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #4e73df;
+            --secondary: #f6c23e;
+            --success: #1cc88a;
+            --dark: #2e5a88;
+            --bg-creative: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+        body { background: #f4f6f9; color: #333; overflow-x: hidden; }
+
+        /* --- 1. SPLASH SCREEN --- */
+        #splash-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-creative); z-index: 9999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            color: white; text-align: center; transition: opacity 0.8s ease;
+        }
+        .splash-logo { font-size: 5rem; font-weight: 800; letter-spacing: 5px; animation: bounce 1.5s infinite; }
+        .splash-sub { font-size: 1.5rem; margin-top: 10px; opacity: 0.9; }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        /* --- 2. LAYOUT UTAMA & DASHBOARD --- */
+        #main-content { display: none; min-height: 100vh; flex-direction: column; }
+        
+        header {
+            background: white; padding: 20px; display: flex; align-items: center;
+            justify-content: space-between; box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .logo-area { display: flex; align-items: center; gap: 15px; }
+        .logo-image {
+            width: 60px;
+            height: 60px;
+            object-fit: contain;
+        }
+        .header-title h1 { font-size: 1.5rem; color: var(--dark); font-weight: 800; }
+        .header-title p { font-size: 0.85rem; color: #777; font-weight: 600; }
+
+        /* Navigation Menu tabs */
+        nav { display: flex; justify-content: center; background: var(--dark); padding: 10px 0; }
+        nav button {
+            background: none; border: none; color: rgba(255,255,255,0.7);
+            padding: 10px 20px; font-size: 1rem; cursor: pointer; font-weight: 600;
+            transition: all 0.3s; margin: 0 5px; border-radius: 20px;
+        }
+        nav button.active, nav button:hover { background: var(--secondary); color: var(--dark); }
+
+        /* Container & Card Content */
+        .container { max-width: 1000px; width: 90%; margin: 30px auto; flex: 1; }
+        .menu-panel { display: none; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.05); }
+        .menu-panel.active { display: block; animation: fadeIn 0.5s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        h2 { margin-bottom: 20px; color: var(--dark); border-bottom: 3px solid var(--secondary); display: inline-block; padding-bottom: 5px; }
+
+        /* Form styling */
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #555; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 12px; border: 2px solid #e3e6f0; border-radius: 8px; font-size: 1rem; outline: none; transition: border 0.3s;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); }
+        
+        .btn-submit {
+            background: var(--bg-creative); color: white; border: none; padding: 15px 30px;
+            font-size: 1.1rem; font-weight: bold; border-radius: 30px; cursor: pointer;
+            width: 100%; transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102,126,234,0.4); }
+
+        /* Password Wrapper */
+        .password-wrapper { position: relative; }
+        .password-wrapper i { position: absolute; right: 15px; top: 15px; cursor: pointer; color: #aaa; }
+
+        /* Mading & Recaps Table styling */
+        .mading-container { height: 300px; overflow-y: auto; border: 2px dashed var(--primary); border-radius: 10px; padding: 15px; background: #fffdf5; }
+        .mading-item { background: white; padding: 15px; border-left: 5px solid var(--secondary); margin-bottom: 15px; border-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .mading-date { font-size: 0.8rem; color: #999; margin-bottom: 5px; }
+
+        .table-responsive { overflow-x: auto; margin-top: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        table th, table td { padding: 12px; border: 1px solid #e3e6f0; text-align: left; }
+        table th { background: var(--primary); color: white; }
+
+        .btn-export { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: 600; margin-right: 10px; color: white; }
+        .btn-excel { background: #2e7d32; }
+        .btn-pdf { background: #c62828; }
+        .admin-action { background: #e3f2fd; padding: 20px; border-radius: 10px; margin-top: 30px; border: 1px solid #90caf9; }
+    </style>
+</head>
+<body>
+
+    <div id="splash-screen">
+        <div class="splash-logo">AKSI</div>
+        <div class="splash-sub">Aspirasi & Kreasi Santri</div>
+        <p style="margin-top: 20px; font-style: italic;">Memuat Keseruan...</p>
+    </div>
+
+    <div id="main-content">
+        <header>
+            <div class="logo-area">
+                <img src="logo.png.png" alt="Logo AKSI" class="logo-image"> 
+                <div class="header-title">
+                    <h1>AKSI WEB PORTAL</h1>
+                    <p>dari OSIM untuk santri</p>
+                </div>
+            </div>
+        </header>
+
+        <nav>
+            <button onclick="switchMenu('aspirasi')" id="btn-aspirasi" class="active"><i class="fa-solid fa-lightbulb"></i> Aspirasi</button>
+            <button onclick="switchMenu('kreasi')" id="btn-kreasi"><i class="fa-solid fa-palette"></i> Kreasi</button>
+            <button onclick="switchMenu('recap')" id="btn-recap" onclick="loadRecapData()"><i class="fa-solid fa-chart-bar"></i> Recap</button>
+            <button onclick="switchMenu('announcement')" id="btn-announcement"><i class="fa-solid fa-bullhorn"></i> Mading</button>
+        </nav>
+
+        <div class="container">
+            <div id="panel-aspirasi" class="menu-panel active">
+                <h2>Suarakan Aspirasimu</h2>
+                <form id="form-aspirasi" onsubmit="submitForm(event, 'Aspirasi')">
+                    <div class="form-group">
+                        <label>Nama Pelapor</label>
+                        <input type="text" id="nama-aspirasi" required placeholder="Nama lengkap atau Anonim">
+                    </div>
+                    <div class="form-group">
+                        <label>Tanggal Pelaporan</label>
+                        <input type="date" id="tgl-aspirasi" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Kelas</label>
+                        <select id="kelas-aspirasi" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Isi Aspirasi</label>
+                        <textarea id="isi-aspirasi" rows="5" required placeholder="Tulis aspirasi, saran, kritik lu di sini..."></textarea>
+                    </div>
+                    <button type="submit" class="btn-submit">SUARAKAN AKSImu!!</button>
+                </form>
+            </div>
+
+            <div id="panel-kreasi" class="menu-panel">
+                <h2>Salurkan Kreasimu</h2>
+                <form id="form-kreasi" onsubmit="submitForm(event, 'Kreasi')">
+                    <div class="form-group">
+                        <label>Nama Pelapor</label>
+                        <input type="text" id="nama-kreasi" required placeholder="Nama lengkap pencipta">
+                    </div>
+                    <div class="form-group">
+                        <label>Tanggal Buat</label>
+                        <input type="date" id="tgl-kreasi" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Kelas</label>
+                        <select id="kelas-kreasi" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Isi Kreasi</label>
+                        <textarea id="isi-kreasi" rows="5" required placeholder="Tulis ide puisi, cerita, atau kreasi mading lu di sini..."></textarea>
+                    </div>
+                    <button type="submit" class="btn-submit">SUARAKAN AKSImu!!</button>
+                </form>
+            </div>
+
+            <div id="panel-recap" class="menu-panel">
+                <h2>Recap Data Website</h2>
+                <div style="margin-bottom: 20px;">
+                    <button class="btn-export btn-excel" onclick="exportExcel()"><i class="fa-solid fa-file-excel"></i> Export Excel</button>
+                    <button class="btn-export btn-pdf" onclick="exportPDF()"><i class="fa-solid fa-file-pdf"></i> Cetak PDF</button>
+                    <button class="btn-export" style="background:#555;" onclick="loadRecapData()"><i class="fa-solid fa-refresh"></i> Refresh Data</button>
+                </div>
+                
+                <h3>Data Aspirasi & Kreasi Terkumpul</h3>
+                <div class="table-responsive">
+                    <table id="table-recap">
+                        <thead>
+                            <tr>
+                                <th>Kategori</th>
+                                <th>Nama</th>
+                                <th>Tanggal</th>
+                                <th>Kelas</th>
+                                <th>Isi Konten</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recap-rows">
+                            <tr><td colspan="5" style="text-align:center;">Memuat data dari server...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="panel-announcement" class="menu-panel">
+                <h2>Mading Digital OSIM</h2>
+                
+                <div class="mading-container" id="mading-box">
+                    <p style="text-align:center; padding-top:100px;">Memuat pengumuman mading...</p>
+                </div>
+
+                <div class="admin-action">
+                    <h3><i class="fa-solid fa-lock"></i> Area Pengisian Mading (Khusus Admin)</h3>
+                    <div id="admin-login-box" style="margin-top: 15px;">
+                        <div class="form-group">
+                            <label>Username Admin</label>
+                            <input type="text" id="admin-user" placeholder="Masukkan username">
+                        </div>
+                        <div class="form-group">
+                            <label>Password Admin</label>
+                            <div class="password-wrapper">
+                                <input type="password" id="admin-pass" placeholder="Masukkan sandi">
+                                <i class="fa-solid fa-eye" id="toggle-pass" onclick="togglePasswordVisibility()"></i>
+                            </div>
+                        </div>
+                        <button class="btn-submit" onclick="verifyAdmin()" style="background:var(--dark);">Masuk Panel Admin</button>
+                    </div>
+
+                    <div id="admin-input-box" style="display:none; margin-top: 15px;">
+                        <p style="color: green; font-weight: bold; margin-bottom: 10px;">✓ Login Admin Berhasil</p>
+                        <div class="form-group">
+                            <label>Isi Pengumuman Baru</label>
+                            <textarea id="isi-mading" rows="3" placeholder="Tulis informasi mading terbaru..."></textarea>
+                        </div>
+                        <button class="btn-submit" onclick="submitMading()">Posting ke Mading Digital</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // LINK GOOGLE APPS SCRIPT BERHASIL DIPASANG
+        // ==========================================
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzWW6ae_0sfrXEEbMP9vQkYzcUFkKVKSL-r2jIVG1t8DRTPaXIh0XoHUgk4Vzq4__FE/exec";
+
+        // Konfigurasi Akun Admin Sementara
+        const ADMIN_USER = "adminosim";
+        const ADMIN_PASS = "santrikeren123";
+
+        // Data Penampung Internal Web (Supaya bisa diakses dari perangkat mana aja)
+        let localDataAspirasi = [];
+        let localDataKreasi = [];
+
+        // Inisialisasi Splash Screen & Data Kelas
+        window.onload = function() {
+            setTimeout(() => {
+                document.getElementById('splash-screen').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('splash-screen').style.display = 'none';
+                    document.getElementById('main-content').style.display = 'flex';
+                }, 800);
+            }, 2500); // Durasi Splash Screen 2.5 Detik
+
+            generateKelasOptions();
+            loadRecapData();
+            loadMadingData();
+        };
+
+        // Otomatisasi generate opsi kelas 7a-7e, 8a-8e, 9a-9e
+        function generateKelasOptions() {
+            const selectAspirasi = document.getElementById('kelas-aspirasi');
+            const selectKreasi = document.getElementById('kelas-kreasi');
+            const kelases = ['7','8','9'];
+            const abjads = ['a','b','c','d','e'];
+            
+            let html = '<option value="">-- Pilih Kelas --</option>';
+            kelases.forEach(k => {
+                abjads.forEach(a => {
+                    html += `<option value="${k}${a.toUpperCase()}">Kelas ${k}${a.toUpperCase()}</option>`;
+                });
+            });
+            selectAspirasi.innerHTML = html;
+            selectKreasi.innerHTML = html;
+        }
+
+        // Pindah Tab Menu Dashboard
+        function switchMenu(menuName) {
+            document.querySelectorAll('.menu-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(`panel-${menuName}`).classList.add('active');
+            document.getElementById(`btn-${menuName}`).classList.add('active');
+
+            if(menuName === 'recap') loadRecapData();
+            if(menuName === 'announcement') {
+                loadMadingData();
+                setTimeout(startMadingAutoScroll, 1000); // Jalankan auto scroll mading
+            }
+        }
+
+        // Fitur Mengintip Sandi Admin
+        function togglePasswordVisibility() {
+            const passInput = document.getElementById('admin-pass');
+            const eyeIcon = document.getElementById('toggle-pass');
+            if (passInput.type === 'password') {
+                passInput.type = 'text';
+                eyeIcon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                passInput.type = 'password';
+                eyeIcon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        }
+
+        // Verifikasi Login Admin Khusus
+        function verifyAdmin() {
+            const user = document.getElementById('admin-user').value;
+            const pass = document.getElementById('admin-pass').value;
+            if(user === ADMIN_USER && pass === ADMIN_PASS) {
+                document.getElementById('admin-login-box').style.display = 'none';
+                document.getElementById('admin-input-box').style.display = 'block';
+            } else {
+                alert('Username atau password admin salah! Akses ditolak.');
+            }
+        }
+
+        // Kirim Data Formulir Aspirasi & Kreasi ke Google Sheet
+        function submitForm(event, type) {
+            event.preventDefault();
+            const lower = type.toLowerCase();
+            
+            const payload = {
+                action: type,
+                nama: document.getElementById(`nama-${lower}`).value,
+                tanggal: document.getElementById(`tgl-${lower}`).value,
+                kelas: document.getElementById(`kelas-${lower}`).value,
+                isi: document.getElementById(`isi-${lower}`).value
+            };
+
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }).then(() => {
+                alert(`Terima kasih! Data ${type} berhasil dikirim. SUARAKAN AKSImu!!`);
+                document.getElementById(`form-${lower}`).reset();
+                loadRecapData();
+            }).catch(err => alert("Error pengiriman: " + err));
+        }
+
+        // Kirim Pengumuman Mading baru oleh Admin
+        function submitMading() {
+            const isi = document.getElementById('isi-mading').value;
+            if(!isi) return alert("Isi pengumuman kosong!");
+            
+            const hariIni = new Date().toISOString().split('T')[0];
+            const payload = {
+                action: 'Pengumuman',
+                tanggal: hariIni,
+                isi: isi
+            };
+
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }).then(() => {
+                alert("Pengumuman resmi berhasil diterbitkan ke mading digital!");
+                document.getElementById('isi-mading').value = "";
+                loadMadingData();
+            }).catch(err => alert("Gagal post mading: " + err));
+        }
+
+        // Ambil Data Terkumpul (Recap)
+        function loadRecapData() {
+            const tbody = document.getElementById('recap-rows');
+
+            Promise.all([
+                fetch(`${SCRIPT_URL}?action=Aspirasi`).then(r => r.json()),
+                fetch(`${SCRIPT_URL}?action=Kreasi`).then(r => r.json())
+            ]).then(([aspRes, kreRes]) => {
+                tbody.innerHTML = "";
+                localDataAspirasi = aspRes.data || [];
+                localDataKreasi = kreRes.data || [];
+
+                if(localDataAspirasi.length === 0 && localDataKreasi.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Belum ada data masuk.</td></tr>`;
+                    return;
+                }
+
+                localDataAspirasi.forEach(r => {
+                    tbody.innerHTML += `<tr><td><b>Aspirasi</b></td><td>${r[0]}</td><td>${r[1].substring(0,10)}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`;
+                });
+                localDataKreasi.forEach(r => {
+                    tbody.innerHTML += `<tr><td><b style="color:var(--success)">Kreasi</b></td><td>${r[0]}</td><td>${r[1].substring(0,10)}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`;
+                });
+            }).catch(() => {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:red;">Gagal memuat sinkronisasi database Google Sheets.</td></tr>`;
+            });
+        }
+
+        // Ambil Data Mading & Tampilkan Permanen
+        function loadMadingData() {
+            const box = document.getElementById('mading-box');
+
+            fetch(`${SCRIPT_URL}?action=Pengumuman`)
+            .then(r => r.json())
+            .then(res => {
+                box.innerHTML = "";
+                const data = res.data || [];
+                if(data.length === 0) {
+                    box.innerHTML = `<p style="text-align:center; padding-top:100px; color:#aaa;">Belum ada info mading dari pengurus OSIM.</p>`;
+                    return;
+                }
+                // Urutkan mading paling baru di atas
+                data.reverse().forEach(m => {
+                    box.innerHTML += `
+                        <div class="mading-item">
+                            <div class="mading-date"><i class="fa-solid fa-calendar-day"></i> ${m[0].substring(0,10)}</div>
+                            <p style="font-weight:600; color:var(--dark);">${m[1]}</p>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        // Efek Auto-Scroll Mading Otomatis ke bawah saat dibuka
+        function startMadingAutoScroll() {
+            const objDiv = document.getElementById("mading-box");
+            objDiv.scrollTop = 0;
+            let scrollSpeed = 1;
+            
+            const timer = setInterval(() => {
+                objDiv.scrollTop += scrollSpeed;
+                if (objDiv.scrollTop + objDiv.clientHeight >= objDiv.scrollHeight) {
+                    clearInterval(timer); // Berhenti jika mentok bawah
+                }
+            }, 30);
+        }
+
+        // Ekspor ke format Microsoft Excel (.xlsx)
+        function exportExcel() {
+            const wb = XLSX.utils.book_new();
+            
+            const aspData = [["Nama Pelapor", "Tanggal", "Kelas", "Isi Aspirasi"]].concat(localDataAspirasi);
+            const kreData = [["Nama Pelapor", "Tanggal", "Kelas", "Isi Kreasi"]].concat(localDataKreasi);
+            
+            const ws1 = XLSX.utils.aoa_to_sheet(aspData);
+            const ws2 = XLSX.utils.aoa_to_sheet(kreData);
+            
+            XLSX.utils.book_append_sheet(wb, ws1, "Recap Aspirasi");
+            XLSX.utils.book_append_sheet(wb, ws2, "Recap Kreasi");
+            
+            XLSX.writeFile(wb, "RECAP_AKSI_SANTRI.xlsx");
+        }
+
+        // Cetak dokumen dalam bentuk PDF resmi mading
+        function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.text("LAPORAN REKAPITULASI PORTAL AKSI OSIM", 14, 15);
+            doc.setFontSize(10);
+            doc.text("Laporan Gabungan Aspirasi & Kreasi Santri", 14, 22);
+
+            let combData = [];
+            localDataAspirasi.forEach(r => combData.push(["Aspirasi", r[0], r[1].substring(0,10), r[2], r[3]]));
+            localDataKreasi.forEach(r => combData.push(["Kreasi", r[0], r[1].substring(0,10), r[2], r[3]]));
+
+            doc.autoTable({
+                startY: 28,
+                head: [['Kategori', 'Nama', 'Tanggal', 'Kelas', 'Isi Konten']],
+                body: combData,
+            });
+
+            doc.save("RECAP_AKSI_SANTRI.pdf");
+        }
+    </script>
+</body>
+</html>
